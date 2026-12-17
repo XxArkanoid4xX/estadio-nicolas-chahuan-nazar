@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { currentMatchTime, readSun, type MatchTime, type SolarReading } from '../model/solar.ts';
+import { SolarControls } from './SolarControls.tsx';
 import { ArrowLeft, ArrowUpRight, Compass, Expand, Grid2X2, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
 import { seatsInRow, type Block, type Seat } from '../data/locations.ts';
 import { SECTORS, type SectorId } from '../model/layout.ts';
@@ -24,6 +26,17 @@ export function Viewer({planOpen,setPlanOpen}:{planOpen:boolean;setPlanOpen:(ope
   const active=useRef(current);
   const [status,setStatus]=useState<'loading'|'ready'|'unavailable'>('loading');
   const [attempt,setAttempt]=useState(0);
+  const [clock, setClock] = useState<MatchTime | null>(null);
+  const sun = useMemo(() => clock ? readSun(clock) : null, [clock]);
+  const [sample, setSample] = useState<{ sun: SolarReading; seat: string; exposure?: string }>();
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const request = requestAnimationFrame(() => {
+      const exposure = engine.current?.setSolar(sun ?? undefined, current.seat);
+      if (sun && current.seat) setSample({ sun, seat: current.seat.id, exposure });
+    });
+    return () => cancelAnimationFrame(request);
+  }, [status, current.seat, sun]);
   const [placement,setPlacement]=useState<Placement>({stand:null,block:null,row:null});
   const [history,setHistory]=useState<{last:Seat|null;previous:Seat|null}>({last:null,previous:null});
   const selected=SECTORS.find(sector=>sector.id===(current.view==='block'?current.block?.stand:current.view));
@@ -101,7 +114,7 @@ export function Viewer({planOpen,setPlanOpen}:{planOpen:boolean;setPlanOpen:(ope
         <button type="button" aria-pressed={!planOpen} onClick={()=>{setPlanOpen(false);go('overview');}}><Compass size={15} aria-hidden="true"/>Visor 3D</button>
       </div>
     </div>
-    <div className="stage" ref={surface} data-render={status} data-view={current.view} data-light={current.light}>
+    <div className="stage" ref={surface} data-render={status} data-view={current.view} data-light={sun ? (sun.altitude < -4 ? 'night' : 'day') : current.light}>
       <canvas key={attempt} ref={canvas} tabIndex={status==='ready'?0:-1} aria-label={inside?
         'Perspectiva 3D desde el asiento. Arrastra o usa las flechas para mirar alrededor.':
         'Modelo 3D del Estadio Nicolás Chahuán Nazar. Arrastra para girar y usa la rueda o pellizca para acercar.'}/>
@@ -113,10 +126,12 @@ export function Viewer({planOpen,setPlanOpen}:{planOpen:boolean;setPlanOpen:(ope
       <div className="hud-top">
         <span className="view-label" aria-live="polite"><Compass size={16} aria-hidden="true"/>{titles[current.view]}</span>
         <div className="tool-group lights" aria-label="Iluminación">
-          <button aria-label="Iluminación diurna" title="Día" aria-pressed={current.light==='day'} onClick={()=>setCurrent(state=>({...state,light:'day'}))}><Sun size={17}/></button>
-          <button aria-label="Iluminación nocturna" title="Noche" aria-pressed={current.light==='night'} onClick={()=>setCurrent(state=>({...state,light:'night'}))}><Moon size={17}/></button>
+          <button aria-label="Iluminación diurna" title="Día" aria-pressed={!clock && current.light==='day'} onClick={() => { setClock(null); setCurrent(state=>({...state,light:'day'})); }}><Sun size={17}/></button>
+          <button aria-label="Iluminación nocturna" title="Noche" aria-pressed={!clock && current.light==='night'} onClick={() => { setClock(null); setCurrent(state=>({...state,light:'night'})); }}><Moon size={17}/></button>
         </div>
       </div>
+    <SolarControls clock={clock} reading={sun} change={setClock} current={currentMatchTime} seatCode={current.seat?.id}
+      exposure={sample?.sun === sun && sample?.seat === current.seat?.id ? sample?.exposure : undefined} />
       <div className="tool-group zoom" aria-label="Controles de cámara">
         <button aria-label="Acercar" title="Acercar" disabled={status!=='ready'} onClick={()=>engine.current?.zoom(.83)}><Plus size={19}/></button>
         <button aria-label="Alejar" title="Alejar" disabled={status!=='ready'} onClick={()=>engine.current?.zoom(1.2)}><Minus size={19}/></button>

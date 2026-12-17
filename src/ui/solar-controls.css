@@ -1,0 +1,12 @@
+.match-sun { position: absolute; z-index: 6; top: 3.45rem; left: .8rem; color: #f4f5f7; font: inherit; max-width: calc(100% - 4.2rem); }
+.match-sun summary { background: #151a23; border: 1px solid #586170; border-radius: .6rem; width: max-content; padding: .5rem .75rem; cursor: pointer; font-size: .83rem; font-weight: 650; }
+.match-sun-content { border: 1px solid #586170; border-radius: .65rem; background: #151a23; padding: .8rem; margin-top: .35rem; width: min(100%, 21rem); display: grid; gap: .6rem; font-size: .8rem; box-shadow: 0 8px 24px #0006; }
+.match-sun-content p { margin: 0; line-height: 1.35; }
+.match-sun-content small { color: #c6cbd2; font-size: .73rem; line-height: 1.4; }
+.match-sun-content output { font-weight: 700; }
+.match-sun-toggle { display: flex; align-items: center; gap: .45rem; cursor: pointer; }
+.match-sun-inputs { display: grid; grid-template-columns: 1.3fr 1fr; gap: .45rem; }
+.match-sun-inputs label { display: grid; gap: .25rem; min-width: 0; }
+.match-sun-inputs input, .match-sun-content button { background: #252e3b; color: inherit; border: 1px solid #5f6877; border-radius: .4rem; padding: .42rem; min-height: 32px; min-width: 0; font: inherit; color-scheme: dark; }
+.match-sun-content button { justify-self: start; cursor: pointer; }
+@media (max-width: 580px) { .match-sun { top: 3.2rem; left: .45rem; } .match-sun-content { padding: .55rem; } }

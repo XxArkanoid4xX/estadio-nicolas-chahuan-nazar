@@ -54,3 +54,9 @@ Para la prueba de navegador, instala Chromium con `npx playwright install chromi
 ## Precisión
 
 Las alturas, filas, códigos y obstrucciones se aproximan a partir de referencias públicas. El modelo no representa el inventario autorizado para un partido. Las vistas iluminadas y las distancias son simulaciones de la geometría disponible.
+
+## Luz del partido y alrededores
+
+El simulador calcula la posición solar con SunCalc y la hora civil de Chile. Su eje de cancha utiliza una orientación cartográfica aproximada de -7,3° respecto al norte geográfico. La exposición individual cruza la geometría de la escena a la altura de ojos. Dos proyectores de referencia aportan sombras y el resto completa la cobertura visual. La intensidad es ilustrativa. [Cancha en OpenStreetMap](https://www.openstreetmap.org/way/657447624).
+
+En la plaza sur se diferencian los recorridos a la piscina y al gimnasio. La cubierta ondulada de cada lateral se usa para calcular incidencia por localidad. Las dimensiones de veredas y fachadas son orientativas. [Planos de Industrialdraft](https://www.archdaily.cl/cl/913403/estadio-municipal-nicolas-chahuan-nazar-industrialdraft).
