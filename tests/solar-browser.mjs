@@ -1,0 +1,40 @@
+const {chromium}=await import('playwright');
+const {default:assert}=await import('node:assert/strict');
+await (async()=>{
+ const browser=await chromium.launch({executablePath:process.env.PHASE_CHROME || process.env.LC_CHROMIUM,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const page=await browser.newPage({viewport:{width:1280,height:870},reducedMotion:'reduce'});
+ page.setDefaultTimeout(65000);
+ try{
+  const response=await page.goto(process.argv[2] || process.env.LC_URL,{waitUntil:'domcontentloaded',timeout:65000});
+  assert.equal(response.status(),200);
+  await page.locator('[data-render="ready"]').waitFor();
+  const canvas=page.locator('canvas').first();
+  await canvas.scrollIntoViewIfNeeded();
+  const finder=page.getByLabel('Buscar por código');
+  if (!(await finder.isVisible())) await page.getByRole('button',{name:'Plano',exact:true}).click();
+  await finder.fill('GS-B02-F04-A06');
+  await page.getByRole('button',{name:'Buscar asiento',exact:true}).click();
+  await page.getByRole('button',{name:'Ver desde esta ubicación',exact:true}).first().click();
+  await page.locator('[data-view="seat"]').waitFor();
+  const panel=page.locator('.match-sun');
+  await panel.locator('summary').click();
+  await panel.getByRole('checkbox').check();
+  await panel.getByLabel('Fecha del partido').fill('2026-12-21');
+  await panel.getByLabel('Hora del partido').fill('08:30');
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  await panel.locator('output').getByText(/GS-B02-F04-A06.*(Sol|Sombra)/).waitFor();
+  const morning=await canvas.screenshot({ type:'jpeg',quality:52 });
+  await panel.getByLabel('Hora del partido').fill('15:30');
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const afternoon=await canvas.screenshot({ type:'jpeg',quality:52 });
+  assert.ok(!morning.equals(afternoon));
+  await panel.getByLabel('Hora del partido').fill('23:30');
+  await page.locator('[data-light="night"]').waitFor();
+  await panel.locator('summary').click();
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const night = await canvas.screenshot({type:'jpeg',quality:52});
+  assert.ok(!night.equals(afternoon));
+  console.log('Localidad, cambio de horario solar, noche y WebGL verificados.');
+  if(process.env.PHASE_FRAME==='1') console.log('FRAME '+night.toString('base64'));
+ } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1});
